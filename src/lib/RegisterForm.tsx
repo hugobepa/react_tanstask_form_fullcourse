@@ -43,9 +43,14 @@ export default function RegisterForm() {
     onSubmit: (data) => {
       console.log({ data });
     },
+    listeners: {
+      onChange: ({ formApi, fieldApi }) => {
+        console.log(formApi, fieldApi);
+      },
+    },
   });
-  //const firstName = useStore(form.store, (state) => state.values.firstName);
-  //const isDirty = useStore(form.store, (state) => state.isDirty);
+  const values = useStore(form.store, (state) => state.values);
+
   return (
     <div className="text-start max-w-100 p-4">
       <h1>RegisterForm</h1>
@@ -55,9 +60,18 @@ export default function RegisterForm() {
           form.handleSubmit();
         }}
       >
-        {/* <p>{firstName}</p> */}
-        {/* <p>{isDirty ? "dirty" : "pristine"}</p> */}
-        <form.Field name="firstName">
+        <pre>{JSON.stringify(values, null, 2)}</pre>
+        <form.Field
+          name="firstName"
+          listeners={{
+            //onChangeDebounceMs: 500,
+            onChange: ({ value }) => {
+              if (!value) {
+                form.setFieldValue("lastName", "");
+              }
+            },
+          }}
+        >
           {(field) => {
             return (
               <div className="mb-4">

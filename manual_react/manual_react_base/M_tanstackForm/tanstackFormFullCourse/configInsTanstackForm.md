@@ -153,7 +153,23 @@ const isDirty = useStore(form.store, (state) => state.isDirty);
 
 6. no aparece campo hasta rellenar primero , "src\lib\RegisterForm.tsx":
 
+- "listeners={{ onChange:" para borrar los dos registros a la vez }}
+
 ```
+  <form.Field
+          name="firstName"
+          listeners={{
+             //onChangeDebounceMs: 500,
+            onChange: ({ value }) => {
+              if (!value) {
+                form.setFieldValue("lastName", "");
+              }
+            },
+          }}
+        >
+
+
+
  <form.Subscribe selector={(state) => state.values.firstName}>
           {(firstName) => (
             <>
