@@ -1,4 +1,4 @@
-import { formOptions, useForm } from "@tanstack/react-form";
+import { formOptions, useForm, useStore } from "@tanstack/react-form";
 
 interface RegisterForm {
   firstName: string;
@@ -38,9 +38,16 @@ const formOpts = formOptions({
 });
 
 export default function RegisterForm() {
-  const form = useForm({ ...formOpts });
+  const form = useForm({
+    ...formOpts,
+    onSubmit: (data) => {
+      console.log({ data });
+    },
+  });
+  //const firstName = useStore(form.store, (state) => state.values.firstName);
+  //const isDirty = useStore(form.store, (state) => state.isDirty);
   return (
-    <div>
+    <div className="text-start max-w-100 p-4">
       <h1>RegisterForm</h1>
       <form
         onSubmit={(e) => {
@@ -48,11 +55,47 @@ export default function RegisterForm() {
           form.handleSubmit();
         }}
       >
+        {/* <p>{firstName}</p> */}
+        {/* <p>{isDirty ? "dirty" : "pristine"}</p> */}
         <form.Field name="firstName">
           {(field) => {
-            return <></>;
+            return (
+              <div className="mb-4">
+                {/* <pre>{JSON.stringify(field.state.meta, null, 2)}</pre> */}
+                <input
+                  type="text"
+                  placeholder="nombre"
+                  className="bg-black text-white border  border-white p-2 w-full"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                />
+              </div>
+            );
           }}
         </form.Field>
+        <form.Subscribe selector={(state) => state.values.firstName}>
+          {(firstName) => (
+            <>
+              {firstName && (
+                <form.Field name="lastName">
+                  {(field) => (
+                    <div className="mb-4">
+                      <input
+                        className="bg-black text-white border border-white p-2 w-full"
+                        placeholder="Last Name"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </div>
+                  )}
+                </form.Field>
+              )}
+            </>
+          )}
+        </form.Subscribe>
+        <button type="submit">Submit</button>
       </form>
     </div>
   );

@@ -91,7 +91,12 @@ const formOpts = formOptions({
 });
 
 export default function RegisterForm() {
-  const form = useForm({ ...formOpts });
+  const form = useForm({
+    ...formOpts,
+    onSubmit: (data) => {
+      console.log({ data });
+    },
+  });
   return (
     <div>
       <h1>RegisterForm</h1>
@@ -106,6 +111,68 @@ export default function RegisterForm() {
             return <></>;
           }}
         </form.Field>
+        <button type="submit">Submit</button>
       </form>
     </div>
+  );
 ```
+
+0. trabajar con informacion del proceso "useStore":
+
+```
+import { formOptions, useForm, useStore } from "@tanstack/react-form";
+
+const firstName = useStore(form.store, (state) => state.values.firstName);
+const isDirty = useStore(form.store, (state) => state.isDirty);
+  return (
+
+      <p>{firstName}</p>
+    <p>{isDirty ? "dirty" : "pristine"}</p>
+```
+
+6. configurar "form.field", "src\lib\RegisterForm.tsx":
+
+```
+<form.Field name="firstName">
+          {(field) => {
+            return (
+              <div className="mb-4">
+                <input
+                  type="text"
+                  placeholder="nombre"
+                  className="bg-black text-white border  border-white p-2 w-full"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                />
+              </div>
+            );
+          }}
+        </form.Field>
+```
+
+6. no aparece campo hasta rellenar primero , "src\lib\RegisterForm.tsx":
+
+```
+ <form.Subscribe selector={(state) => state.values.firstName}>
+          {(firstName) => (
+            <>
+              {firstName && (
+                <form.Field name="lastName">
+                  {(field) => (
+                    <div className="mb-4">
+                      <input
+                        className="bg-black text-white border border-white p-2 w-full"
+                        placeholder="Last Name"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </div>
+                  )}
+                </form.Field>
+              )}
+            </>
+```
+
+26:28
