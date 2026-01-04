@@ -151,7 +151,7 @@ const isDirty = useStore(form.store, (state) => state.isDirty);
         </form.Field>
 ```
 
-6. no aparece campo hasta rellenar primero , "src\lib\RegisterForm.tsx":
+7. no aparece campo hasta rellenar primero , "src\lib\RegisterForm.tsx":
 
 - "listeners={{ onChange:" para borrar los dos registros a la vez }}
 
@@ -189,6 +189,29 @@ const isDirty = useStore(form.store, (state) => state.isDirty);
                 </form.Field>
               )}
             </>
+          )}
+        </form.Subscribe>
 ```
 
-26:28
+8. campo checkbox , "src\lib\RegisterForm.tsx":
+
+```
+ <form.Field name="acceptTerms">
+          {(field) => {
+            return (
+              <div className="mb-4 mt-4">
+                <label className="flex items-center gap-2">
+                  <input
+                    className="bg-black text-white border border-white p-2"
+                    type="checkbox"
+                    checked={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.checked)}
+                  />
+                  Accept Terms
+                </label>
+              </div>
+            );
+          }}
+        </form.Field>
+```
