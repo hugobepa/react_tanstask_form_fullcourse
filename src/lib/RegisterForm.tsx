@@ -1,4 +1,4 @@
-//import { formOptions, useForm } from "@tanstack/react-form";
+import { formOptions, useForm } from "@tanstack/react-form";
 
 interface RegisterForm {
   firstName: string;
@@ -21,6 +21,39 @@ interface RegisterForm {
   acceptTerms: boolean;
 }
 
+const defaultValues: RegisterForm = {
+  firstName: "",
+  lastName: "",
+  age: undefined,
+  email: "",
+  password: "",
+  confirmPassword: "",
+  address: { street: "", city: "", state: "", zipCode: "" },
+  skills: [],
+  acceptTerms: false,
+};
+
+const formOpts = formOptions({
+  defaultValues,
+});
+
 export default function RegisterForm() {
-  return <div>RegisterForm</div>;
+  const form = useForm({ ...formOpts });
+  return (
+    <div>
+      <h1>RegisterForm</h1>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmit();
+        }}
+      >
+        <form.Field name="firstName">
+          {(field) => {
+            return <></>;
+          }}
+        </form.Field>
+      </form>
+    </div>
+  );
 }
