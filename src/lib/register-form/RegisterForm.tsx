@@ -1,0 +1,94 @@
+import { FieldGroup } from "@/components/ui/field";
+import { revalidateLogic } from "@tanstack/react-form";
+//import { registerFormOpts, registerFormSchema } from "./shared";
+import { useAppForm } from "@/hooks/form";
+//import { RegisterSkills } from "./RegisterSkills";
+import { PasswordFields } from "@/components/form/PasswordFields";
+import { RegisterSkills } from "./RegisterSkills";
+import { registerFormOpts, registerFormSchema } from "./shared";
+
+export default function RegisterForm() {
+  const form = useAppForm({
+    ...registerFormOpts,
+    onSubmit: ({ value, meta }) => {
+      console.log(value);
+      console.log(registerFormSchema.parse(value));
+      console.log(meta);
+    },
+    validators: {
+      onDynamic: registerFormSchema,
+    },
+    validationLogic: revalidateLogic({
+      mode: "submit",
+      modeAfterSubmission: "blur",
+    }),
+  });
+
+  return (
+    <div className="text-start max-w-100 p-4">
+      {/* {JSON.stringify(errors)} */}
+      <form.AppForm>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            form.handleSubmit({ key: "value" });
+          }}
+        >
+          <FieldGroup>
+            <form.AppField name="firstName">
+              {(field) => {
+                return (
+                  <field.TextInput
+                    id="firstName"
+                    label="First Name"
+                    description="Your First Name"
+                  />
+                );
+              }}
+            </form.AppField>
+
+            <form.AppField name="lastName">
+              {(field) => (
+                <field.TextInput
+                  id="lastName"
+                  label="Last Name"
+                  description="Your Last Name"
+                />
+              )}
+            </form.AppField>
+
+            <form.AppField name="address.street">
+              {(field) => {
+                return (
+                  <field.TextInput
+                    label="Street"
+                    id="addressStreet"
+                    description="Some Description"
+                  />
+                );
+              }}
+            </form.AppField>
+
+            <PasswordFields
+              form={form}
+              fields={{
+                password: "password",
+                confirmPassword: "confirmPassword",
+              }}
+            />
+
+            <RegisterSkills form={form} />
+
+            <form.AppField name="acceptTerms">
+              {(field) => {
+                return <field.Checkbox id="acceptTerms" label="Accept Terms" />;
+              }}
+            </form.AppField>
+          </FieldGroup>
+
+          <form.SubmitButton />
+        </form>
+      </form.AppForm>
+    </div>
+  );
+}
