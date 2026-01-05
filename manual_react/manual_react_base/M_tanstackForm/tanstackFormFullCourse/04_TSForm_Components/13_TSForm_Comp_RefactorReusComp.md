@@ -450,7 +450,7 @@ export default function RegisterForm() {
 }
 ```
 
-Creating Reusable Form Components: https://github.com/alialaa/tanstack-form-course/tree/useAppForm-4
+3. Creating Reusable Form Components: https://github.com/alialaa/tanstack-form-course/tree/useAppForm-4
 
 src/components/form/SubmitButton.tsx`:
 
