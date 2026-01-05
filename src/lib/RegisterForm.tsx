@@ -1,3 +1,23 @@
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   formOptions,
   revalidateLogic,
@@ -6,35 +26,62 @@ import {
 } from "@tanstack/react-form";
 import * as z from "zod";
 
-interface RegisterForm {
-  firstName: string;
-  lastName: string;
-  age: number | undefined;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  address: {
-    street: string;
-    city: string;
-    state: string;
-    zipCode: string;
-  };
-  skills: Array<{
-    name: string;
-    id: string;
-    level: "beginner" | "intermediate" | "expert";
-  }>;
-  acceptTerms: boolean;
-}
-
-const defaultValues: RegisterForm = {
+const formSchema = z
+  .object({
+    firstName: z
+      .string()
+      .min(2, "First name should be at least 2 characters.")
+      .max(50),
+    lastName: z
+      .string()
+      .min(2, "Last name should be at least 2 characters.")
+      .max(50),
+    age: z
+      .number()
+      .min(18, "You must be at least 18 years old.")
+      .max(120, "Age must be less than 120.")
+      .optional(),
+    acceptTerms: z.boolean().refine((val) => val === true, {
+      message: "You must accept the terms and conditions.",
+    }),
+    email: z.email("Invalid email address.").optional(),
+    password: z.string().min(6, "Password should be at least 6 characters."),
+    confirmPassword: z.string(),
+    address: z.object({
+      street: z.string().min(5, "Street should be at least 5 characters."),
+      city: z
+        .string()
+        .min(2, "City should be at least 2 characters.")
+        .optional(),
+      state: z
+        .string()
+        .min(2, "State should be at least 2 characters.")
+        .optional(),
+      zipCode: z
+        .string()
+        .min(5, "Zip Code should be at least 5 characters.")
+        .optional(),
+    }),
+    skills: z.array(
+      z.object({
+        name: z.string(),
+        id: z.string(),
+        level: z.enum(["beginner", "intermediate", "expert"]),
+      })
+    ),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    error: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+const defaultValues: z.infer<typeof formSchema> = {
   firstName: "",
   lastName: "",
   age: undefined,
-  email: "",
+  // email: "",
   password: "",
   confirmPassword: "",
-  address: { street: "", city: "", state: "", zipCode: "" },
+  address: { street: "" },
   skills: [
     {
       name: "HTML",
@@ -62,279 +109,320 @@ const formOpts = formOptions({
 export default function RegisterForm() {
   const form = useForm({
     ...formOpts,
-    onSubmit: (data) => {
-      console.log({ data });
+    onSubmit: ({ value, meta }) => {
+      console.log(value);
+      console.log(formSchema.parse(value));
+      console.log(meta);
     },
-
-    // validators: {
-    //   onChange: ({ value }) => {
-    //     return {
-    //       fields: {
-    //         firstName: !value.firstName ? "First name is required" : undefined,
-    //         "address.street": !value.address.street
-    //           ? "Street is required"
-    //           : undefined,
-    //         "skills[0].level":
-    //           value.skills[0]?.level !== "expert"
-    //             ? "Your must be an expert"
-    //             : undefined,
-    //       },
-    //     };
-    //   },
-    // },
-
+    validators: {
+      onDynamic: formSchema,
+    },
     validationLogic: revalidateLogic({
       mode: "submit",
       modeAfterSubmission: "blur",
     }),
-    // listeners: {
-    //   onChange: ({ formApi, fieldApi }) => {
-    //     console.log(formApi, fieldApi);
-    //   },
-    // },
   });
   const values = useStore(form.store, (state) => state.values);
+  const errors = useStore(form.store, (state) => state.errors);
 
   return (
     <div className="text-start max-w-100 p-4">
-      <h1>RegisterForm</h1>
+      {/* {JSON.stringify(errors)} */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          form.handleSubmit();
+          form.handleSubmit({ key: "value" });
         }}
       >
-        <form.Field
-          name="firstName"
-          // validators={{
-          //   //   onChangeAsyncDebounceMs: 500,
-          //   //   onChangeAsync: async ({ value }) => {
-          //   //     await fetch("https://jsonplaceholder.typicode.com/todos/1");
-          //   //     await new Promise((r) => setTimeout(r, 2000));
-          //   //   },
-          //   onDynamic: ({ value }) => {
-          //     if (value.length < 2) {
-          //       return "First name must be at least 2 characters";
-          //     }
-          //   },
-          // }}
-          // validators={{
-          //   onBlur: z
-          //     .string()
-          //     .refine((val) => val !== "John", {
-          //       error: "First name cannot be John",
-          //     }),
-          //   onChange: z
-          //     .string()
-          //     .min(2, "First name should be a least 2 characters")
-          //     .max(50),
-          // }}
-          listeners={{
-            //onChangeDebounceMs: 500,
-            onChange: ({ value }) => {
-              if (!value) {
-                form.setFieldValue("lastName", "");
-              }
-            },
-          }}
-        >
-          {(field) => {
-            return (
-              <div className="mb-4">
-                {/* <pre>{JSON.stringify(field.state.meta, null, 2)}</pre> */}
-                <input
-                  type="text"
-                  placeholder="nombre"
-                  className="bg-black text-white border  border-white p-2 w-full"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                />
-                {!field.state.meta.isValid && (
-                  <div className="text-red-500 mt-2" role="alert">
-                    {field.state.meta.errors
-                      .map((error) => error?.message!)
-                      .join(", ")}
-                  </div>
-                )}
-              </div>
-            );
-          }}
-        </form.Field>
-        <form.Subscribe selector={(state) => state.values.firstName}>
-          {(firstName) => (
-            <>
-              {firstName && (
-                <form.Field name="lastName">
-                  {(field) => (
-                    <div className="mb-4">
-                      <input
-                        className="bg-black text-white border border-white p-2 w-full"
-                        placeholder="Last Name"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                      />
-                    </div>
-                  )}
-                </form.Field>
-              )}
-            </>
-          )}
-        </form.Subscribe>
-        <form.Field name="address.street">
-          {(field) => (
-            <div className="mb-4">
-              <input
-                className="bg-black text-white border border-white p-2 w-full"
-                placeholder="Street"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-              />
-              {!field.state.meta.isValid && (
-                <div className="text-red-500 mt-2" role="alert">
-                  {field.state.meta.errors.join(", ")}
-                </div>
-              )}
-            </div>
-          )}
-        </form.Field>
-
-        <form.Field name="password">
-          {(field) => (
-            <div className="mb-4">
-              <input
-                className="bg-black text-white border border-white p-2 w-full"
-                type="password"
-                value={field.state.value}
-                placeholder="Password"
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-              />
-            </div>
-          )}
-        </form.Field>
-
-        <form.Field
-          name="confirmPassword"
-          // validators={{
-          //   onChangeListenTo: ["password"],
-          //   onChange: ({ value, fieldApi }) => {
-          //     if (value !== fieldApi.form.getFieldValue("password")) {
-          //       return "Passwords do not match";
-          //     }
-          //     return undefined;
-          //   },
-          // }}
-        >
-          {(field) => (
-            <div className="mb-4">
-              <input
-                className="bg-black text-white border border-white p-2 w-full"
-                type="password"
-                value={field.state.value}
-                placeholder="Confirm Password"
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-              />
-              {!field.state.meta.isValid && (
-                <div className="text-red-500 mt-2" role="alert">
-                  {field.state.meta.errors.join(", ")}
-                </div>
-              )}
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="skills" mode="array">
-          {(field) => {
-            return (
-              <div>
-                Skills
-                <div>
-                  {field.state.value.map((skill, index) => (
-                    <div
-                      key={skill.id}
-                      className="flex items-center mb-2 gap-2"
-                    >
-                      <span>{skill.name}</span>
-                      <form.Field name={`skills[${index}].level`}>
-                        {(subField) => (
-                          <>
-                            <select
-                              className="bg-black text-white border border-white p-2 w-full"
-                              value={subField.state.value}
-                              onBlur={subField.handleBlur}
-                              onChange={(e) => {
-                                subField.handleChange(e.target.value as any);
-                              }}
-                            >
-                              <option value="beginner">Beginner</option>
-                              <option value="intermediate">Intermediate</option>
-                              <option value="expert">Expert</option>
-                            </select>
-                            {!subField.state.meta.isValid && (
-                              <div className="text-red-500 mt-2" role="alert">
-                                {subField.state.meta.errors.join(", ")}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </form.Field>
-                      <button
-                        className="bg-red-700 text-white p-1 ms-2"
-                        onClick={() => field.removeValue(index)}
-                      >
-                        X
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  className="bg-yellow-700 text-black p-2"
-                  onClick={() => {
-                    field.pushValue({
-                      name: `New Skill ${field.state.value.length + 1}`,
-                      id: crypto.randomUUID(),
-                      level: "beginner",
-                    });
-                  }}
-                >
-                  Add Skill
-                </button>
-              </div>
-            );
-          }}
-        </form.Field>
-        <form.Field name="acceptTerms">
-          {(field) => {
-            return (
-              <div className="mb-4 mt-4">
-                <label className="flex items-center gap-2">
-                  <input
-                    className="bg-black text-white border border-white p-2"
-                    type="checkbox"
-                    checked={field.state.value}
+        <FieldGroup>
+          <form.Field
+            name="firstName"
+            validators={{
+              onChangeAsyncDebounceMs: 500,
+              onChangeAsync: z.string().refine(
+                async (value) => {
+                  await new Promise((r) => setTimeout(r, 1000));
+                  return value !== "John";
+                },
+                {
+                  error: "First name cannot be John (async check).",
+                }
+              ),
+            }}
+            listeners={{
+              onChange: ({ value }) => {
+                if (!value) {
+                  form.setFieldValue("lastName", "");
+                }
+              },
+            }}
+          >
+            {(field) => {
+              return (
+                <Field>
+                  <FieldLabel htmlFor="firstName">First Name</FieldLabel>
+                  <Input
+                    id="firstName"
+                    type="text"
+                    placeholder="John Doe"
+                    value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.checked)}
+                    onChange={(e) => field.handleChange(e.target.value)}
                   />
-                  Accept Terms
-                </label>
+                  <FieldDescription>Your First Name.</FieldDescription>
+                  {!field.state.meta.isValid && (
+                    <FieldError>
+                      {field.state.meta.errors
+                        .map((error) => error?.message)
+                        .join(", ")}
+                    </FieldError>
+                  )}
+                </Field>
+              );
+            }}
+          </form.Field>
+          <form.Subscribe selector={(state) => state.values.firstName}>
+            {(firstName) => (
+              <>
+                {firstName && (
+                  <form.Field name="lastName">
+                    {(field) => (
+                      <Field>
+                        <FieldLabel htmlFor="lastName">Last Name</FieldLabel>
+                        <Input
+                          id="lastName"
+                          type="text"
+                          placeholder="Last Name"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                        />
+                        <FieldDescription>Your last name.</FieldDescription>
+                        {!field.state.meta.isValid && (
+                          <FieldError>
+                            {field.state.meta.errors
+                              .map((error) => error?.message)
+                              .join(", ")}
+                          </FieldError>
+                        )}
+                      </Field>
+                    )}
+                  </form.Field>
+                )}
+              </>
+            )}
+          </form.Subscribe>
+          <form.Field name="address.street">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor="address.street">Street</FieldLabel>
+                <Input
+                  id="address.street"
+                  type="text"
+                  placeholder="Street"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+                <FieldDescription>Your street address.</FieldDescription>
+                {!field.state.meta.isValid && (
+                  <FieldError>
+                    {field.state.meta.errors
+                      .map((error) => error?.message)
+                      .join(", ")}
+                  </FieldError>
+                )}
+              </Field>
+            )}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Password"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+                <FieldDescription>
+                  Your password (must be at least 8 characters long).
+                </FieldDescription>
+                {!field.state.meta.isValid && (
+                  <FieldError>
+                    {field.state.meta.errors
+                      .map((error) => error?.message)
+                      .join(", ")}
+                  </FieldError>
+                )}
+              </Field>
+            )}
+          </form.Field>
+
+          <form.Field name="confirmPassword">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor="confirmPassword">
+                  Confirm Password
+                </FieldLabel>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="Confirm Password"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+                <FieldDescription>Confirm your password.</FieldDescription>
+                {!field.state.meta.isValid && (
+                  <FieldError>
+                    {field.state.meta.errors
+                      .map((error) => error?.message)
+                      .join(", ")}
+                  </FieldError>
+                )}
+              </Field>
+            )}
+          </form.Field>
+
+          <form.Field name="skills" mode="array">
+            {(field) => {
+              return (
+                <FieldSet>
+                  <FieldLegend>Skills</FieldLegend>
+                  <FieldDescription>
+                    Your skills and expertise.
+                  </FieldDescription>
+                  <FieldGroup>
+                    {field.state.value.map((skill, index) => {
+                      return (
+                        <div key={skill.id}>
+                          <form.Field
+                            key={index}
+                            name={`skills[${index}].level`}
+                          >
+                            {(subField) => {
+                              return (
+                                <Field>
+                                  <div className="flex  gap-2 ">
+                                    <FieldLabel>{skill.name}</FieldLabel>
+                                    <Select
+                                      value={subField.state.value}
+                                      onValueChange={(value) =>
+                                        subField.handleChange(value as any)
+                                      }
+                                    >
+                                      <SelectTrigger
+                                        onBlur={subField.handleBlur}
+                                      >
+                                        <SelectValue placeholder="Choose department" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="beginner">
+                                          Beginner
+                                        </SelectItem>
+                                        <SelectItem value="intermediate">
+                                          Intermediate
+                                        </SelectItem>
+                                        <SelectItem value="expert">
+                                          Expert
+                                        </SelectItem>
+                                      </SelectContent>
+                                    </Select>
+
+                                    <Button
+                                      variant="destructive"
+                                      type="button"
+                                      onClick={() => field.removeValue(index)}
+                                    >
+                                      Remove
+                                    </Button>
+                                  </div>
+
+                                  {!field.state.meta.isValid && (
+                                    <FieldError>
+                                      {field.state.meta.errors
+                                        .map((error) => error?.message)
+                                        .join(", ")}
+                                    </FieldError>
+                                  )}
+                                </Field>
+                              );
+                            }}
+                          </form.Field>
+                        </div>
+                      );
+                    })}
+                    <Button
+                      onClick={() =>
+                        field.pushValue({
+                          name: `New Skill ${field.state.value.length + 1}`,
+                          id: crypto.randomUUID(),
+                          level: "beginner",
+                        })
+                      }
+                      variant="secondary"
+                      type="button"
+                    >
+                      Add Skill
+                    </Button>
+                  </FieldGroup>
+                </FieldSet>
+              );
+            }}
+          </form.Field>
+          <form.Field name="acceptTerms">
+            {(field) => {
+              return (
+                <Field>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={field.state.value}
+                      onCheckedChange={(checked) =>
+                        field.handleChange(checked === true)
+                      }
+                      onBlur={field.handleBlur}
+                    />
+                    <FieldContent>
+                      <FieldLabel htmlFor="finder-pref-9k2-sync-folders-nep">
+                        Accept Terms
+                      </FieldLabel>
+                    </FieldContent>
+                  </div>
+                  {!field.state.meta.isValid && (
+                    <FieldError>
+                      {field.state.meta.errors
+                        .map((error) => error?.message)
+                        .join(", ")}
+                    </FieldError>
+                  )}
+                </Field>
+              );
+            }}
+          </form.Field>
+          <form.Subscribe selector={(state) => state.canSubmit}>
+            {(canSubmit) => (
+              <div>
+                <Button
+                  disabled={!canSubmit}
+                  type="submit"
+                  onClick={() => form.handleSubmit({ submitAction: "save" })}
+                >
+                  Save
+                </Button>
+                <Button
+                  disabled={!canSubmit}
+                  type="submit"
+                  onClick={() => form.handleSubmit({ submitAction: "goback" })}
+                >
+                  Save & Go back
+                </Button>
               </div>
-            );
-          }}
-        </form.Field>
-        <form.Subscribe selector={(state) => state.canSubmit}>
-          {(canSubmit) => (
-            <button
-              disabled={!canSubmit}
-              className="bg-yellow-500 text-black p-2 mt-4 disabled:opacity-40 disabled:cursor-not-allowed"
-              type="submit"
-            >
-              Submit
-            </button>
-          )}
-        </form.Subscribe>
+            )}
+          </form.Subscribe>
+        </FieldGroup>
       </form>
       <pre className="mt-10">{JSON.stringify(values, null, 2)}</pre>
     </div>
