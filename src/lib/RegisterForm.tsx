@@ -4,6 +4,7 @@ import {
   useForm,
   useStore,
 } from "@tanstack/react-form";
+import * as z from "zod";
 
 interface RegisterForm {
   firstName: string;
@@ -86,11 +87,11 @@ export default function RegisterForm() {
       mode: "submit",
       modeAfterSubmission: "blur",
     }),
-    listeners: {
-      onChange: ({ formApi, fieldApi }) => {
-        console.log(formApi, fieldApi);
-      },
-    },
+    // listeners: {
+    //   onChange: ({ formApi, fieldApi }) => {
+    //     console.log(formApi, fieldApi);
+    //   },
+    // },
   });
   const values = useStore(form.store, (state) => state.values);
 
@@ -105,18 +106,29 @@ export default function RegisterForm() {
       >
         <form.Field
           name="firstName"
-          validators={{
-            //   onChangeAsyncDebounceMs: 500,
-            //   onChangeAsync: async ({ value }) => {
-            //     await fetch("https://jsonplaceholder.typicode.com/todos/1");
-            //     await new Promise((r) => setTimeout(r, 2000));
-            //   },
-            onDynamic: ({ value }) => {
-              if (value.length < 2) {
-                return "First name must be at least 2 characters";
-              }
-            },
-          }}
+          // validators={{
+          //   //   onChangeAsyncDebounceMs: 500,
+          //   //   onChangeAsync: async ({ value }) => {
+          //   //     await fetch("https://jsonplaceholder.typicode.com/todos/1");
+          //   //     await new Promise((r) => setTimeout(r, 2000));
+          //   //   },
+          //   onDynamic: ({ value }) => {
+          //     if (value.length < 2) {
+          //       return "First name must be at least 2 characters";
+          //     }
+          //   },
+          // }}
+          // validators={{
+          //   onBlur: z
+          //     .string()
+          //     .refine((val) => val !== "John", {
+          //       error: "First name cannot be John",
+          //     }),
+          //   onChange: z
+          //     .string()
+          //     .min(2, "First name should be a least 2 characters")
+          //     .max(50),
+          // }}
           listeners={{
             //onChangeDebounceMs: 500,
             onChange: ({ value }) => {
@@ -140,7 +152,9 @@ export default function RegisterForm() {
                 />
                 {!field.state.meta.isValid && (
                   <div className="text-red-500 mt-2" role="alert">
-                    {field.state.meta.errors.join(", ")}
+                    {field.state.meta.errors
+                      .map((error) => error?.message!)
+                      .join(", ")}
                   </div>
                 )}
               </div>
@@ -204,15 +218,15 @@ export default function RegisterForm() {
 
         <form.Field
           name="confirmPassword"
-          validators={{
-            onChangeListenTo: ["password"],
-            onChange: ({ value, fieldApi }) => {
-              if (value !== fieldApi.form.getFieldValue("password")) {
-                return "Passwords do not match";
-              }
-              return undefined;
-            },
-          }}
+          // validators={{
+          //   onChangeListenTo: ["password"],
+          //   onChange: ({ value, fieldApi }) => {
+          //     if (value !== fieldApi.form.getFieldValue("password")) {
+          //       return "Passwords do not match";
+          //     }
+          //     return undefined;
+          //   },
+          // }}
         >
           {(field) => (
             <div className="mb-4">
