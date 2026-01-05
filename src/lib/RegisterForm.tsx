@@ -1,4 +1,9 @@
-import { formOptions, useForm, useStore } from "@tanstack/react-form";
+import {
+  formOptions,
+  revalidateLogic,
+  useForm,
+  useStore,
+} from "@tanstack/react-form";
 
 interface RegisterForm {
   firstName: string;
@@ -60,23 +65,27 @@ export default function RegisterForm() {
       console.log({ data });
     },
 
-    validators: {
-      onChange: ({ value }) => {
-        return {
-          fields: {
-            firstName: !value.firstName ? "First name is required" : undefined,
-            "address.street": !value.address.street
-              ? "Street is required"
-              : undefined,
-            "skills[0].level":
-              value.skills[0]?.level !== "expert"
-                ? "Your must be an expert"
-                : undefined,
-          },
-        };
-      },
-    },
+    // validators: {
+    //   onChange: ({ value }) => {
+    //     return {
+    //       fields: {
+    //         firstName: !value.firstName ? "First name is required" : undefined,
+    //         "address.street": !value.address.street
+    //           ? "Street is required"
+    //           : undefined,
+    //         "skills[0].level":
+    //           value.skills[0]?.level !== "expert"
+    //             ? "Your must be an expert"
+    //             : undefined,
+    //       },
+    //     };
+    //   },
+    // },
 
+    validationLogic: revalidateLogic({
+      mode: "submit",
+      modeAfterSubmission: "blur",
+    }),
     listeners: {
       onChange: ({ formApi, fieldApi }) => {
         console.log(formApi, fieldApi);
@@ -96,18 +105,18 @@ export default function RegisterForm() {
       >
         <form.Field
           name="firstName"
-          //   validators={{
-          //     onBlur: ({ value }) => {
-          //       if (value !== "John") {
-          //         return "Your name must be John.";
-          //       }
-          //     },
-          //     onChange: ({ value }) => {
-          //       if (value.length < 2) {
-          //         return "First name must be at least 2 characters";
-          //       }
-          //     },
-          //   }}
+          validators={{
+            //   onChangeAsyncDebounceMs: 500,
+            //   onChangeAsync: async ({ value }) => {
+            //     await fetch("https://jsonplaceholder.typicode.com/todos/1");
+            //     await new Promise((r) => setTimeout(r, 2000));
+            //   },
+            onDynamic: ({ value }) => {
+              if (value.length < 2) {
+                return "First name must be at least 2 characters";
+              }
+            },
+          }}
           listeners={{
             //onChangeDebounceMs: 500,
             onChange: ({ value }) => {
@@ -166,6 +175,52 @@ export default function RegisterForm() {
                 className="bg-black text-white border border-white p-2 w-full"
                 placeholder="Street"
                 value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+              {!field.state.meta.isValid && (
+                <div className="text-red-500 mt-2" role="alert">
+                  {field.state.meta.errors.join(", ")}
+                </div>
+              )}
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field name="password">
+          {(field) => (
+            <div className="mb-4">
+              <input
+                className="bg-black text-white border border-white p-2 w-full"
+                type="password"
+                value={field.state.value}
+                placeholder="Password"
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field
+          name="confirmPassword"
+          validators={{
+            onChangeListenTo: ["password"],
+            onChange: ({ value, fieldApi }) => {
+              if (value !== fieldApi.form.getFieldValue("password")) {
+                return "Passwords do not match";
+              }
+              return undefined;
+            },
+          }}
+        >
+          {(field) => (
+            <div className="mb-4">
+              <input
+                className="bg-black text-white border border-white p-2 w-full"
+                type="password"
+                value={field.state.value}
+                placeholder="Confirm Password"
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
